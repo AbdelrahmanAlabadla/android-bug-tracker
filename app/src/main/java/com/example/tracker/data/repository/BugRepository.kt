@@ -101,21 +101,25 @@ class BugRepository(
                     }
                 }
 
-                val serverEntities = syncData.serverBugs.map { dto ->
-                    BugEntity(
-                        id = dto.id,
-                        title = dto.title,
-                        description = dto.description,
-                        priority = dto.priority,
-                        status = dto.status,
-                        createdAt = dto.createdAt,
-                        updatedAt = dto.updatedAt,
-                        syncState = BugEntity.SYNC_STATE_SYNCED,
-                        isDeleted = dto.isDeleted
-                    )
+                // Upsert server bugs safely without overwriting newer unsynced local edits
+                for (dto in syncData.serverBugs) {
+                    val localBug = bugDao.getBugById(dto.id)
+                    if (localBug == null || localBug.syncState == BugEntity.SYNC_STATE_SYNCED || dto.updatedAt >= localBug.updatedAt) {
+                        bugDao.insertBug(
+                            BugEntity(
+                                id = dto.id,
+                                title = dto.title,
+                                description = dto.description,
+                                priority = dto.priority,
+                                status = dto.status,
+                                createdAt = dto.createdAt,
+                                updatedAt = dto.updatedAt,
+                                syncState = BugEntity.SYNC_STATE_SYNCED,
+                                isDeleted = dto.isDeleted
+                            )
+                        )
+                    }
                 }
-
-                bugDao.insertAll(serverEntities)
                 SyncResult.Success
             } else {
                 SyncResult.Error("Server error: ${response.code()} ${response.message()}")
