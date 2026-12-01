@@ -11,9 +11,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.tracker.data.local.BugDatabase
-import com.example.tracker.data.remote.RetrofitClient
-import com.example.tracker.data.repository.BugRepository
 import com.example.tracker.ui.BugViewModel
 import com.example.tracker.ui.BugViewModelFactory
 import com.example.tracker.ui.screens.BugFormScreen
@@ -25,9 +22,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val database = BugDatabase.getDatabase(applicationContext)
-        val repository = BugRepository(database.bugDao(), RetrofitClient.apiService)
-        val factory = BugViewModelFactory(application, repository)
+        val app = application as TrackerApplication
+        val factory = BugViewModelFactory(app, app.repository)
 
         setContent {
             TrackerTheme {

@@ -5,14 +5,18 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
 import com.example.tracker.data.local.BugEntity
 import com.example.tracker.data.repository.BugRepository
 import com.example.tracker.data.repository.SyncResult
 import com.example.tracker.data.sync.SyncWorker
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 sealed class SyncUiStatus {
@@ -29,13 +33,11 @@ class BugViewModel(
 ) : AndroidViewModel(application) {
 
     val bugs: StateFlow<List<BugEntity>> = repository.allBugs
-        .let { flow ->
-            val state = MutableStateFlow<List<BugEntity>>(emptyList())
-            viewModelScope.launch {
-                flow.collect { list -> state.value = list }
-            }
-            state.asStateFlow()
-        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
 
     private val _syncStatus = MutableStateFlow<SyncUiStatus>(SyncUiStatus.Idle)
     val syncStatus: StateFlow<SyncUiStatus> = _syncStatus.asStateFlow()
@@ -131,15 +133,20 @@ class BugViewModelFactory(
     private val application: Application,
     private val repository: BugRepository
 ) : ViewModelProvider.Factory {
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+    override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
         if (modelClass.isAssignableFrom(BugViewModel::class.java)) {
+            val savedStateHandle = extras.createSavedStateHandle()
             @Suppress("UNCHECKED_CAST")
             return BugViewModel(
                 application,
                 repository,
-                SavedStateHandle()
+                savedStateHandle
             ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
+    }
+
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        return create(modelClass, CreationExtras.Empty)
     }
 }
