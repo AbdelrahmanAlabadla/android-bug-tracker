@@ -36,6 +36,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,7 +46,7 @@ import com.example.tracker.ui.BugViewModel
 import com.example.tracker.ui.SyncUiStatus
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -184,7 +185,8 @@ fun BugItemCard(bug: BugEntity, onClick: () -> Unit) {
                     StatusBadge(status = bug.status)
                 }
 
-                val dateStr = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date(bug.updatedAt))
+                val locale = LocalConfiguration.current.locales[0]
+                val dateStr = SimpleDateFormat("MMM dd, HH:mm", locale).format(Date(bug.updatedAt))
                 Text(
                     text = dateStr,
                     style = MaterialTheme.typography.labelSmall,

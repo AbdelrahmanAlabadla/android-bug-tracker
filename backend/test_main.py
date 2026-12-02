@@ -1,19 +1,14 @@
-import os
-import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
 import main
-main.DB_FILE = "test_bugs.db"
+
 
 @pytest.fixture(autouse=True)
-def setup_test_db():
-    if os.path.exists("test_bugs.db"):
-        os.remove("test_bugs.db")
+def setup_test_db(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "DB_FILE", tmp_path / "test_bugs.db")
     main.init_db()
-    yield
-    if os.path.exists("test_bugs.db"):
-        os.remove("test_bugs.db")
+
 
 client = TestClient(main.app)
 

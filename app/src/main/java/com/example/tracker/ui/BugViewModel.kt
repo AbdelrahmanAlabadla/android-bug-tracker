@@ -1,7 +1,6 @@
 package com.example.tracker.ui
 
 import android.app.Application
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -27,10 +26,10 @@ sealed class SyncUiStatus {
 }
 
 class BugViewModel(
-    application: Application,
     private val repository: BugRepository,
-    private val savedStateHandle: SavedStateHandle
-) : AndroidViewModel(application) {
+    private val savedStateHandle: SavedStateHandle,
+    private val scheduleSync: () -> Unit
+) : ViewModel() {
 
     val bugs: StateFlow<List<BugEntity>> = repository.allBugs
         .stateIn(
@@ -118,7 +117,7 @@ class BugViewModel(
                 }
                 is SyncResult.Error -> {
                     _syncStatus.value = SyncUiStatus.Error(result.message)
-                    SyncWorker.scheduleSync(getApplication())
+                    scheduleSync()
                 }
             }
         }
@@ -138,10 +137,9 @@ class BugViewModelFactory(
             val savedStateHandle = extras.createSavedStateHandle()
             @Suppress("UNCHECKED_CAST")
             return BugViewModel(
-                application,
                 repository,
                 savedStateHandle
-            ) as T
+            ) { SyncWorker.scheduleSync(application) } as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

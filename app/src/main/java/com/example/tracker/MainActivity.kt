@@ -42,7 +42,10 @@ fun TrackerApp(viewModel: BugViewModel) {
         composable("list") {
             BugListScreen(
                 viewModel = viewModel,
-                onAddBugClick = { navController.navigate("form") },
+                onAddBugClick = {
+                    viewModel.clearForm()
+                    navController.navigate("form")
+                },
                 onBugClick = { bug ->
                     viewModel.populateFormForEdit(bug)
                     navController.navigate("form?bugId=${bug.id}")

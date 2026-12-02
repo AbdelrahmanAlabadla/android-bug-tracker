@@ -1,10 +1,11 @@
 package com.example.tracker.data.remote
 
+import com.example.tracker.BuildConfig
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
-    private var baseUrl: String = "http://10.0.2.2:8000/"
+    private var baseUrl: String = BuildConfig.API_BASE_URL
 
     fun setBaseUrl(url: String) {
         baseUrl = if (url.endsWith("/")) url else "$url/"

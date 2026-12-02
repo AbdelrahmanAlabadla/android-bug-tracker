@@ -1,18 +1,30 @@
 package com.example.tracker
 
-import android.app.Application
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import androidx.lifecycle.SavedStateHandle
 import com.example.tracker.ui.BugViewModel
 import org.junit.Assert.assertEquals
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class BugViewModelTest {
     private lateinit var savedStateHandle: SavedStateHandle
 
     @Before
     fun setup() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
         savedStateHandle = SavedStateHandle()
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
     }
 
     @Test
@@ -20,12 +32,11 @@ class BugViewModelTest {
         val dao = FakeBugDao()
         val apiService = FakeBugApiService()
         val repository = com.example.tracker.data.repository.BugRepository(dao, apiService)
-        val mockApp = Application()
 
         val viewModel = BugViewModel(
-            application = mockApp,
             repository = repository,
-            savedStateHandle = savedStateHandle
+            savedStateHandle = savedStateHandle,
+            scheduleSync = {}
         )
 
         viewModel.onTitleChange("Unsaved Title Draft")
@@ -39,9 +50,9 @@ class BugViewModelTest {
         assertEquals("IN_PROGRESS", viewModel.formStatus.value)
 
         val restoredViewModel = BugViewModel(
-            application = mockApp,
             repository = repository,
-            savedStateHandle = savedStateHandle
+            savedStateHandle = savedStateHandle,
+            scheduleSync = {}
         )
 
         assertEquals("Unsaved Title Draft", restoredViewModel.formTitle.value)
